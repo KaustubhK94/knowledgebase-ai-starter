@@ -4,12 +4,18 @@ import java.util.List;
 
 public class ChatResponse {
 
+    private Long conversationId;
     private String answer;
     private List<String> sources;
 
-    public ChatResponse(String answer, List<String> sources) {
+    public ChatResponse(Long conversationId, String answer, List<String> sources) {
+        this.conversationId = conversationId;
         this.answer = answer;
         this.sources = sources;
+    }
+
+    public Long getConversationId() {
+        return conversationId;
     }
 
     public String getAnswer() {

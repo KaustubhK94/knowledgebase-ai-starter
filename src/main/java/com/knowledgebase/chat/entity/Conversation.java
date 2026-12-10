@@ -1,13 +1,10 @@
 package com.knowledgebase.chat.entity;
 
-
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-
 @Entity
-@Table(name="Conversations")
-
+@Table(name = "conversations")
 public class Conversation {
 
     @Id
@@ -19,16 +16,19 @@ public class Conversation {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-    public Conversation(String title){
+    public Conversation() {
+    }
+
+    public Conversation(String title) {
         this.title = title;
         this.createdAt = LocalDateTime.now();
     }
 
-    public Long getID(){
+    public Long getId() {
         return id;
     }
 
-    public void setID(long id){
+    public void setId(Long id) {
         this.id = id;
     }
 
@@ -48,4 +48,3 @@ public class Conversation {
         this.createdAt = createdAt;
     }
 }
-

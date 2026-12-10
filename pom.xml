@@ -35,6 +35,12 @@
     </dependencyManagement>
 
     <dependencies>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
         <!-- Lets Spring Boot handle web URLs like /ask -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

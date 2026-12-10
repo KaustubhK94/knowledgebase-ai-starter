@@ -1,8 +1,6 @@
 package com.knowledgebase.chat.entity;
 
-
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -14,27 +12,26 @@ public class Message {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "Conversation_id", nullable = false)
+    @JoinColumn(name = "conversation_id", nullable = false)
     private Conversation conversation;
 
     @Column(nullable = false)
-    private String role;
+    private String role; // "USER" or "ASSISTANT"
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
     @Column(name = "created_at")
-    private LocalDateTime created_at;
+    private LocalDateTime createdAt;
 
-    public Message(){
+    public Message() {
     }
 
-    public Message(Conversation conversation, String role,
-                   String content, LocalDateTime created_at) {
+    public Message(Conversation conversation, String role, String content) {
         this.conversation = conversation;
         this.role = role;
         this.content = content;
-        this.created_at = created_at;
+        this.createdAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -69,11 +66,11 @@ public class Message {
         this.content = content;
     }
 
-    public LocalDateTime getCreated_at() {
-        return created_at;
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
-    public void setCreated_at(LocalDateTime created_at) {
-        this.created_at = created_at;
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }

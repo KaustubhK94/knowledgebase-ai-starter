@@ -22,31 +22,44 @@ public class DocumentService {
     }
 
     public Document uploadAndProcessPdf(MultipartFile file, String category) {
-        // 1. Save the document metadata in the 'documents' table
+        if (category == null || category.isBlank()) {
+            category = "General";
+        }
+
         String filename = file.getOriginalFilename();
         Document savedDoc = documentRepository.save(new Document(filename, category));
 
-        // 2. Extract text page-by-page from the uploaded PDF
         PagePdfDocumentReader pdfReader = new PagePdfDocumentReader(file.getResource());
         List<org.springframework.ai.document.Document> pages = pdfReader.get();
 
-        // 3. Split the extracted text into smaller chunks for accurate search
         TokenTextSplitter splitter = new TokenTextSplitter();
         List<org.springframework.ai.document.Document> chunks = splitter.apply(pages);
 
-        // 4. Tag every chunk with the database document ID and filename
         for (org.springframework.ai.document.Document chunk : chunks) {
             chunk.getMetadata().put("document_id", savedDoc.getId());
             chunk.getMetadata().put("filename", filename);
         }
 
-        // 5. Convert chunks into vector embeddings and save them in pgvector
         vectorStore.add(chunks);
-
         return savedDoc;
     }
 
     public List<Document> getAllDocuments() {
         return documentRepository.findAll();
+    }
+
+    // Returns the Document if found, or null if the ID does not exist
+    public Document getDocumentById(Long id) {
+        return documentRepository.findById(id).orElse(null);
+    }
+
+    // Returns true if deleted, or false if the ID does not exist
+    public boolean deleteDocument(Long id) {
+        if (!documentRepository.existsById(id)) {
+            return false;
+        }
+        vectorStore.delete("document_id == " + id);
+        documentRepository.deleteById(id);
+        return true;
     }
 }

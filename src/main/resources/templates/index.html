@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KnowledgeBase AI</title>
+    <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
+</head>
+<body>
+<div class="app-layout">
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <h1>KnowledgeBase AI</h1>
+            <p>Document Q&A Workspace</p>
+        </div>
+
+        <!-- 1. PDF Upload Form -->
+        <section class="sidebar-section">
+            <h2>Upload Document</h2>
+            <form th:action="@{/upload}" method="post" enctype="multipart/form-data" class="card-box">
+                <input type="file" name="file" accept=".pdf" required>
+                <select name="category">
+                    <option value="General">General</option>
+                    <option value="HR">HR</option>
+                    <option value="Technical">Technical</option>
+                    <option value="Finance">Finance</option>
+                </select>
+                <button type="submit">Upload PDF</button>
+            </form>
+        </section>
+
+        <!-- 2. Uploaded Documents List -->
+        <section class="sidebar-section scrollable">
+            <h2>Documents</h2>
+            <p class="muted-text" th:if="${#lists.isEmpty(documents)}">No PDFs uploaded yet.</p>
+            <ul class="item-list">
+                <li class="item-card" th:each="doc : ${documents}">
+                    <span class="doc-name" th:text="${doc.filename}" th:title="${doc.filename}">file.pdf</span>
+                    <span class="badge" th:classappend="'badge-' + ${doc.category}" th:text="${doc.category}">HR</span>
+                    <form th:action="@{/documents/{id}/delete(id=${doc.id})}" method="post">
+                        <button type="submit" class="delete-btn" title="Delete">×</button>
+                    </form>
+                </li>
+            </ul>
+        </section>
+
+        <!-- 3. Conversations List -->
+        <section class="sidebar-section scrollable">
+            <h2>Conversations</h2>
+            <form th:action="@{/conversations}" method="post" class="new-chat-form">
+                <input type="text" name="title" placeholder="New chat title..." required>
+                <button type="submit" class="small-btn">+ New</button>
+            </form>
+            <ul class="item-list">
+                <li th:each="conv : ${conversations}">
+                    <a class="item-link"
+                       th:href="@{/(conversationId=${conv.id})}"
+                       th:classappend="${activeConversation != null and activeConversation.id == conv.id} ? 'active' : ''"
+                       th:text="${conv.title}">
+                        Chat Title
+                    </a>
+                </li>
+            </ul>
+        </section>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="chat-panel">
+        <header class="chat-header">
+            <h2 th:text="${activeConversation != null} ? ${activeConversation.title} : 'New Conversation'">
+                New Conversation
+            </h2>
+        </header>
+
+        <!-- Messages -->
+        <div class="messages-container">
+            <div class="empty-state" th:if="${#lists.isEmpty(messages)}">
+                Upload a PDF on the left and type a question below to get started.
+            </div>
+
+            <div th:each="msg, iter : ${messages}" class="message" th:classappend="${msg.role}">
+                <div class="message-role" th:text="${msg.role == 'USER'} ? 'You' : 'KnowledgeBase AI'">Role</div>
+                <div class="message-text" th:text="${msg.content}">Message content</div>
+
+                <!-- Show source citations on the newest AI reply -->
+                <div class="sources-box"
+                     th:if="${iter.last and msg.role == 'ASSISTANT' and lastSources != null and !#lists.isEmpty(lastSources)}">
+                    <span class="source-tag" th:each="src : ${lastSources}" th:text="'Source: ' + ${src}">
+                        Source: doc.pdf
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Input Bar -->
+        <form th:action="@{/chat}" method="post" class="chat-input-bar">
+            <input type="hidden" name="conversationId"
+                   th:if="${activeConversation != null}"
+                   th:value="${activeConversation.id}">
+            <input type="text" name="question" placeholder="Ask a question about your uploaded documents..." required>
+            <button type="submit">Send</button>
+        </form>
+    </main>
+
+</div>
+</body>
+</html>
