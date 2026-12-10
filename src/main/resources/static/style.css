@@ -185,6 +185,24 @@ button:hover {
     color: #1d4ed8;
     font-weight: 600;
 }
+.item-card.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.conv-link {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #1e293b;
+    text-decoration: none;
+}
+
+.item-card.active .conv-link {
+    color: #1d4ed8;
+    font-weight: 600;
+}
 
 /* Main Chat Panel */
 .chat-panel {

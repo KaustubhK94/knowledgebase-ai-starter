@@ -53,14 +53,20 @@
                 <input type="text" name="title" placeholder="New chat title..." required>
                 <button type="submit" class="small-btn">+ New</button>
             </form>
+            <p class="muted-text" th:if="${#lists.isEmpty(conversations)}">No conversations yet.</p>
             <ul class="item-list">
-                <li th:each="conv : ${conversations}">
-                    <a class="item-link"
+                <li class="item-card"
+                    th:each="conv : ${conversations}"
+                    th:classappend="${activeConversation != null and activeConversation.id == conv.id} ? 'active' : ''">
+                    <a class="conv-link"
                        th:href="@{/(conversationId=${conv.id})}"
-                       th:classappend="${activeConversation != null and activeConversation.id == conv.id} ? 'active' : ''"
-                       th:text="${conv.title}">
+                       th:text="${conv.title}"
+                       th:title="${conv.title}">
                         Chat Title
                     </a>
+                    <form th:action="@{/conversations/{id}/delete(id=${conv.id})}" method="post">
+                        <button type="submit" class="delete-btn" title="Delete">&times;</button>
+                    </form>
                 </li>
             </ul>
         </section>
