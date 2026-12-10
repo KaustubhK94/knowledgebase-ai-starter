@@ -1,0 +1,45 @@
+# Maven build output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Other IDEs
+.vscode/
+.classpath
+.project
+.settings/
+.apt_generated/
+.factorypath
+.springBeans
+.sts4-cache/
+nbproject/
+nbbuild/
+nbdist/
+
+# Secrets and local config
+.env
+*.env
+application-local.yml
+application-local.properties
+application-secret.yml
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Uploaded test files
+uploads/
+*.pdf

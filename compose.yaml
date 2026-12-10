@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: knowledgebase-postgres
+    environment:
+      POSTGRES_DB: knowledgebase
+      POSTGRES_USER: knowledgebase
+      POSTGRES_PASSWORD: knowledgebase
+    ports:
+      - "5432:5432"
+    volumes:
+      - knowledgebase_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowledgebase -d knowledgebase"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  knowledgebase_pgdata:
