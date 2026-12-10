@@ -89,4 +89,15 @@ public class WebController {
 
         return "redirect:/?conversationId=" + conversationId;
     }
+
+
+    // Handles the Delete (×) button next to each conversation
+    @PostMapping("/conversations/{id}/delete")
+    public String deleteConversation(@PathVariable Long id) {
+        boolean deleted = chatService.deleteConversation(id);
+        if (!deleted) {
+            return "redirect:/";
+        }
+        return "redirect:/";
+    }
 }
