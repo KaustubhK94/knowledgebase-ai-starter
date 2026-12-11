@@ -62,4 +62,15 @@ public class DocumentController {
         }
         return ResponseEntity.noContent().build();
     }
+
+    // 5. Restore a soft-deleted document: POST http://localhost:8080/api/documents/4/restore
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<Document> restoreDocument(@PathVariable Long id) {
+        Document restored = documentService.restoreDocument(id);
+        if (restored == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(restored);
+    }
+
 }

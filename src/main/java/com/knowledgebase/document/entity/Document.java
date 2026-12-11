@@ -19,7 +19,12 @@ public class Document {
     @Column(name = "uploaded_at")
     private LocalDateTime uploadedAt;
 
-    // JPA requires an empty constructor
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     public Document() {
     }
 
@@ -27,9 +32,9 @@ public class Document {
         this.filename = filename;
         this.category = category;
         this.uploadedAt = LocalDateTime.now();
+        this.deleted = false;
     }
 
-    // Standard Getters and Setters
     public Long getId() {
         return id;
     }
@@ -60,5 +65,21 @@ public class Document {
 
     public void setUploadedAt(LocalDateTime uploadedAt) {
         this.uploadedAt = uploadedAt;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 }

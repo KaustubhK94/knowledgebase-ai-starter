@@ -9,6 +9,7 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -18,7 +19,6 @@ public class DocumentService {
     private final VectorStore vectorStore;
     private final ChatClient chatClient;
 
-    // Defines the JSON structure Spring AI asks Gemini to return
     public record CategoryResult(String category) {}
 
     public DocumentService(DocumentRepository documentRepository,
@@ -30,20 +30,16 @@ public class DocumentService {
     }
 
     public Document uploadAndProcessPdf(MultipartFile file, String category) {
-        // 1. Extract text pages from the PDF first
         PagePdfDocumentReader pdfReader = new PagePdfDocumentReader(file.getResource());
         List<org.springframework.ai.document.Document> pages = pdfReader.get();
 
-        // 2. Auto-categorize with Gemini if no category was passed
         if (category == null || category.isBlank()) {
             category = detectCategory(pages);
         }
 
-        // 3. Save document metadata in PostgreSQL
         String filename = file.getOriginalFilename();
         Document savedDoc = documentRepository.save(new Document(filename, category));
 
-        // 4. Split text into chunks, attach metadata, and store vectors in pgvector
         TokenTextSplitter splitter = new TokenTextSplitter();
         List<org.springframework.ai.document.Document> chunks = splitter.apply(pages);
 
@@ -66,7 +62,6 @@ public class DocumentService {
             return "General";
         }
 
-        // Send up to the first 1,500 characters so classification stays fast
         String excerpt = firstPageText.length() > 1500
                 ? firstPageText.substring(0, 1500)
                 : firstPageText;
@@ -98,20 +93,36 @@ public class DocumentService {
         }
     }
 
+    // Returns only active (non-deleted) documents
     public List<Document> getAllDocuments() {
-        return documentRepository.findAll();
+        return documentRepository.findByDeletedFalse();
     }
 
+    // Returns null if the ID does not exist or has been soft-deleted
     public Document getDocumentById(Long id) {
-        return documentRepository.findById(id).orElse(null);
+        return documentRepository.findByIdAndDeletedFalse(id);
     }
 
+    // Soft-deletes the document by marking deleted = true
     public boolean deleteDocument(Long id) {
-        if (!documentRepository.existsById(id)) {
+        Document doc = documentRepository.findByIdAndDeletedFalse(id);
+        if (doc == null) {
             return false;
         }
-        vectorStore.delete("document_id == " + id);
-        documentRepository.deleteById(id);
+        doc.setDeleted(true);
+        doc.setDeletedAt(LocalDateTime.now());
+        documentRepository.save(doc);
         return true;
+    }
+
+    // Restores a soft-deleted document back to active status
+    public Document restoreDocument(Long id) {
+        Document doc = documentRepository.findById(id).orElse(null);
+        if (doc == null || !doc.isDeleted()) {
+            return null;
+        }
+        doc.setDeleted(false);
+        doc.setDeletedAt(null);
+        return documentRepository.save(doc);
     }
 }

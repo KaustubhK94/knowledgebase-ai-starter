@@ -5,6 +5,7 @@ import com.knowledgebase.chat.entity.Conversation;
 import com.knowledgebase.chat.entity.Message;
 import com.knowledgebase.chat.repository.ConversationRepository;
 import com.knowledgebase.chat.repository.MessageRepository;
+import com.knowledgebase.document.repository.DocumentRepository;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -12,7 +13,10 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,15 +26,18 @@ public class ChatService {
     private final VectorStore vectorStore;
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
+    private final DocumentRepository documentRepository;
 
     public ChatService(ChatClient.Builder builder,
                        VectorStore vectorStore,
                        ConversationRepository conversationRepository,
-                       MessageRepository messageRepository) {
+                       MessageRepository messageRepository,
+                       DocumentRepository documentRepository) {
         this.chatClient = builder.build();
         this.vectorStore = vectorStore;
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
+        this.documentRepository = documentRepository;
     }
 
     public Conversation createConversation(String title) {
@@ -44,7 +51,6 @@ public class ChatService {
         return conversationRepository.findAll();
     }
 
-    // Returns null if conversationId does not exist, otherwise returns the message list
     public List<Message> getChatHistory(Long conversationId) {
         if (!conversationRepository.existsById(conversationId)) {
             return null;
@@ -52,7 +58,6 @@ public class ChatService {
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
     }
 
-    // Returns null if conversationId does not exist
     public ChatResponse askQuestion(Long conversationId, String question) {
         Conversation conversation = conversationRepository.findById(conversationId).orElse(null);
         if (conversation == null) {
@@ -68,12 +73,33 @@ public class ChatService {
         // 2. Save the user's new question to PostgreSQL
         messageRepository.save(new Message(conversation, "USER", question));
 
-        // 3. Search pgvector for the top 3 matching document chunks
+        // 3. Collect IDs of active (non-deleted) documents
+        List<com.knowledgebase.document.entity.Document> activeDocs = documentRepository.findByDeletedFalse();
+        Set<Long> activeDocIds = new HashSet<>();
+        for (com.knowledgebase.document.entity.Document doc : activeDocs) {
+            activeDocIds.add(doc.getId());
+        }
+
+        // 4. Search pgvector and keep only the top 3 chunks from active documents
         SearchRequest searchRequest = SearchRequest.builder()
                 .query(question)
-                .topK(3)
+                .topK(10)
                 .build();
-        List<Document> similarChunks = vectorStore.similaritySearch(searchRequest);
+        List<Document> candidateChunks = vectorStore.similaritySearch(searchRequest);
+
+        List<Document> similarChunks = new ArrayList<>();
+        for (Document chunk : candidateChunks) {
+            Object docIdObj = chunk.getMetadata().get("document_id");
+            if (docIdObj != null) {
+                Long docId = Long.valueOf(docIdObj.toString());
+                if (activeDocIds.contains(docId)) {
+                    similarChunks.add(chunk);
+                    if (similarChunks.size() == 3) {
+                        break;
+                    }
+                }
+            }
+        }
 
         String context = similarChunks.stream()
                 .map(Document::getText)
@@ -84,7 +110,7 @@ public class ChatService {
                 .distinct()
                 .toList();
 
-        // 4. Send conversation history + document context + new question to Gemini
+        // 5. Send conversation history + document context + new question to Gemini
         String prompt = """
                 Answer the question using only the document context below.
                 Use the conversation history to understand follow-up questions.
@@ -104,13 +130,12 @@ public class ChatService {
                 .call()
                 .content();
 
-        // 5. Save Gemini's reply to PostgreSQL
+        // 6. Save Gemini's reply to PostgreSQL
         messageRepository.save(new Message(conversation, "ASSISTANT", answer));
 
         return new ChatResponse(conversationId, answer, sources);
     }
 
-    // Returns true if deleted, or false if the conversationId does not exist
     @Transactional
     public boolean deleteConversation(Long conversationId) {
         if (!conversationRepository.existsById(conversationId)) {

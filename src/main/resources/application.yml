@@ -1,3 +1,6 @@
+server:
+  port: ${PORT:8080}
+
 spring:
   application:
     name: knowledgebase-ai
@@ -29,7 +32,7 @@ spring:
           api-key: ${GOOGLE_API_KEY}
           text:
             model: gemini-embedding-001
-            dimensions: 768
+
     vectorstore:
       pgvector:
         dimensions: 3072
