@@ -21,12 +21,6 @@
             <h2>Upload Document</h2>
             <form th:action="@{/upload}" method="post" enctype="multipart/form-data" class="card-box">
                 <input type="file" name="file" accept=".pdf" required>
-                <select name="category">
-                    <option value="General">General</option>
-                    <option value="HR">HR</option>
-                    <option value="Technical">Technical</option>
-                    <option value="Finance">Finance</option>
-                </select>
                 <button type="submit">Upload PDF</button>
             </form>
         </section>

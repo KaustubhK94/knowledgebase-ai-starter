@@ -50,10 +50,10 @@ public class WebController {
         return "index"; // Renders src/main/resources/templates/index.html
     }
 
-    // Handles the PDF upload form
+    // Handles the PDF upload form (Gemini detects the category automatically)
     @PostMapping("/upload")
     public String uploadPdf(@RequestParam("file") MultipartFile file,
-                            @RequestParam(defaultValue = "General") String category) {
+                            @RequestParam(required = false) String category) {
         if (!file.isEmpty()) {
             documentService.uploadAndProcessPdf(file, category);
         }
