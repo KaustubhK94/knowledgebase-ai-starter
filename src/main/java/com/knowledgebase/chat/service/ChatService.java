@@ -6,6 +6,7 @@ import com.knowledgebase.chat.entity.Message;
 import com.knowledgebase.chat.repository.ConversationRepository;
 import com.knowledgebase.chat.repository.MessageRepository;
 import com.knowledgebase.document.repository.DocumentRepository;
+import com.knowledgebase.exception.ResourceNotFoundException;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -41,10 +42,11 @@ public class ChatService {
     }
 
     public Conversation createConversation(String title) {
+        // Business rule: fallback to default title if blank
         if (title == null || title.isBlank()) {
             title = "New Chat";
         }
-        return conversationRepository.save(new Conversation(title));
+        return conversationRepository.save(new Conversation(title.trim()));
     }
 
     public List<Conversation> getAllConversations() {
@@ -53,16 +55,14 @@ public class ChatService {
 
     public List<Message> getChatHistory(Long conversationId) {
         if (!conversationRepository.existsById(conversationId)) {
-            return null;
+            throw new ResourceNotFoundException("Conversation not found with id: " + conversationId);
         }
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
     }
 
     public ChatResponse askQuestion(Long conversationId, String question) {
-        Conversation conversation = conversationRepository.findById(conversationId).orElse(null);
-        if (conversation == null) {
-            return null;
-        }
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Conversation not found with id: " + conversationId));
 
         // 1. Load previous messages so Gemini has conversation memory
         List<Message> previousMessages = messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
@@ -137,12 +137,11 @@ public class ChatService {
     }
 
     @Transactional
-    public boolean deleteConversation(Long conversationId) {
+    public void deleteConversation(Long conversationId) {
         if (!conversationRepository.existsById(conversationId)) {
-            return false;
+            throw new ResourceNotFoundException("Conversation not found with id: " + conversationId);
         }
         messageRepository.deleteByConversationId(conversationId);
         conversationRepository.deleteById(conversationId);
-        return true;
     }
 }

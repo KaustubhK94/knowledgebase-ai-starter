@@ -1,6 +1,8 @@
 package com.knowledgebase.document.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,9 +13,13 @@ public class Document {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Filename cannot be blank")
+    @Size(max = 255, message = "Filename cannot exceed 255 characters")
     @Column(nullable = false)
     private String filename;
 
+    @NotBlank(message = "Document category cannot be blank")
+    @Size(max = 100, message = "Category cannot exceed 100 characters")
     private String category;
 
     @Column(name = "uploaded_at")

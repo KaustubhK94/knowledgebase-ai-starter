@@ -2,6 +2,7 @@ package com.knowledgebase.document.service;
 
 import com.knowledgebase.document.entity.Document;
 import com.knowledgebase.document.repository.DocumentRepository;
+import com.knowledgebase.exception.ResourceNotFoundException;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
@@ -30,15 +31,27 @@ public class DocumentService {
     }
 
     public Document uploadAndProcessPdf(MultipartFile file, String category) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Uploaded file cannot be empty");
+        }
+
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase().endsWith(".pdf")) {
+            throw new IllegalArgumentException("Only PDF files are supported");
+        }
+
         PagePdfDocumentReader pdfReader = new PagePdfDocumentReader(file.getResource());
         List<org.springframework.ai.document.Document> pages = pdfReader.get();
+
+        if (pages == null || pages.isEmpty()) {
+            throw new IllegalArgumentException("The uploaded PDF contains no readable pages");
+        }
 
         if (category == null || category.isBlank()) {
             category = detectCategory(pages);
         }
 
-        String filename = file.getOriginalFilename();
-        Document savedDoc = documentRepository.save(new Document(filename, category));
+        Document savedDoc = documentRepository.save(new Document(filename, category.trim()));
 
         TokenTextSplitter splitter = new TokenTextSplitter();
         List<org.springframework.ai.document.Document> chunks = splitter.apply(pages);
@@ -53,10 +66,6 @@ public class DocumentService {
     }
 
     private String detectCategory(List<org.springframework.ai.document.Document> pages) {
-        if (pages == null || pages.isEmpty()) {
-            return "General";
-        }
-
         String firstPageText = pages.get(0).getText();
         if (firstPageText == null || firstPageText.isBlank()) {
             return "General";
@@ -98,29 +107,31 @@ public class DocumentService {
         return documentRepository.findByDeletedFalse();
     }
 
-    // Returns null if the ID does not exist or has been soft-deleted
+    // Throws 404 if the ID does not exist or has been soft-deleted
     public Document getDocumentById(Long id) {
-        return documentRepository.findByIdAndDeletedFalse(id);
+        return documentRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with id: " + id));
     }
 
     // Soft-deletes the document by marking deleted = true
-    public boolean deleteDocument(Long id) {
-        Document doc = documentRepository.findByIdAndDeletedFalse(id);
-        if (doc == null) {
-            return false;
-        }
+    public void deleteDocument(Long id) {
+        Document doc = documentRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with id: " + id));
+
         doc.setDeleted(true);
         doc.setDeletedAt(LocalDateTime.now());
         documentRepository.save(doc);
-        return true;
     }
 
     // Restores a soft-deleted document back to active status
     public Document restoreDocument(Long id) {
-        Document doc = documentRepository.findById(id).orElse(null);
-        if (doc == null || !doc.isDeleted()) {
-            return null;
+        Document doc = documentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found with id: " + id));
+
+        if (!doc.isDeleted()) {
+            throw new IllegalArgumentException("Document with id " + id + " is already active");
         }
+
         doc.setDeleted(false);
         doc.setDeletedAt(null);
         return documentRepository.save(doc);

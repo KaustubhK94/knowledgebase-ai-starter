@@ -1,6 +1,9 @@
 package com.knowledgebase.chat.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,13 +14,17 @@ public class Message {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "Conversation is required for a message")
     @ManyToOne
     @JoinColumn(name = "conversation_id", nullable = false)
     private Conversation conversation;
 
+    @NotBlank(message = "Message role is required")
+    @Pattern(regexp = "USER|ASSISTANT", message = "Role must be either USER or ASSISTANT")
     @Column(nullable = false)
-    private String role; // "USER" or "ASSISTANT"
+    private String role;
 
+    @NotBlank(message = "Message content cannot be blank")
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
