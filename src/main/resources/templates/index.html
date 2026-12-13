@@ -7,6 +7,12 @@
     <link rel="stylesheet" th:href="@{/style.css}" href="/style.css">
 </head>
 <body>
+
+<div th:if="${errorMessage}"
+     style="background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; padding: 10px 14px; margin-bottom: 12px; border-radius: 6px;">
+    <span th:text="${errorMessage}"></span>
+</div>
+
 <div class="app-layout">
 
     <!-- Left Sidebar -->

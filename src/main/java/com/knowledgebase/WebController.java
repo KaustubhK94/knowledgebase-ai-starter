@@ -54,9 +54,7 @@ public class WebController {
     @PostMapping("/upload")
     public String uploadPdf(@RequestParam("file") MultipartFile file,
                             @RequestParam(required = false) String category) {
-        if (!file.isEmpty()) {
-            documentService.uploadAndProcessPdf(file, category);
-        }
+        documentService.uploadAndProcessPdf(file, category);
         return "redirect:/";
     }
 
@@ -79,6 +77,10 @@ public class WebController {
     public String sendMessage(@RequestParam(required = false) Long conversationId,
                               @RequestParam String question,
                               RedirectAttributes redirectAttributes) {
+        if (question == null || question.isBlank()) {
+            throw new IllegalArgumentException("Question cannot be empty");
+        }
+
         if (conversationId == null) {
             String autoTitle = question.length() > 30 ? question.substring(0, 30) + "..." : question;
             conversationId = chatService.createConversation(autoTitle).getId();
@@ -90,14 +92,10 @@ public class WebController {
         return "redirect:/?conversationId=" + conversationId;
     }
 
-
     // Handles the Delete (×) button next to each conversation
     @PostMapping("/conversations/{id}/delete")
     public String deleteConversation(@PathVariable Long id) {
-        boolean deleted = chatService.deleteConversation(id);
-        if (!deleted) {
-            return "redirect:/";
-        }
+        chatService.deleteConversation(id);
         return "redirect:/";
     }
 }
